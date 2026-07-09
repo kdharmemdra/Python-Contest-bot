@@ -9,20 +9,18 @@ OWNER_ID = 6304749756
 bot = telebot.TeleBot(TOKEN)
 bot.delete_webhook()
 
-print("✅ Bot Started!")
+print("Bot Started!")
 
 users = {}
 
 def check_join(user_id):
     try:
-        # Thoda wait + better checking
-        time.sleep(2)
+        time.sleep(3)  # wait for Telegram to update
         member = bot.get_chat_member(CHANNEL, user_id)
         status = member.status
-        print(f"User {user_id} status: {status}")  # Debug ke liye
+        print(f"Debug: User {user_id} status = {status}")  # logs mein dekh sakte ho
         return status in ['member', 'administrator', 'creator', 'restricted']
-    except Exception as e:
-        print(f"Check join error: {e}")
+    except:
         return False
 
 @bot.message_handler(commands=['start'])
@@ -31,29 +29,29 @@ def start(msg):
         ask_name(msg.chat.id, msg.from_user.id)
     else:
         markup = types.InlineKeyboardMarkup(row_width=1)
-        markup.add(types.InlineKeyboardButton("🔗 Join Channel", url=f"https://t.me/{CHANNEL[1:]}"))
+        markup.add(types.InlineKeyboardButton("🔗 Join Channel", url="https://t.me/ts1514"))
         markup.add(types.InlineKeyboardButton("✅ Check Join", callback_data="check_join"))
-        bot.send_message(
-            msg.chat.id, 
-            "🎉 Welcome!\n\nPehle **@ts1514** join kar lo, phir 'Check Join' dabao.", 
-            parse_mode='Markdown', 
-            reply_markup=markup
-        )
+        
+        bot.send_message(msg.chat.id,
+            "❗ **Pehle Channel Join Karna Zaruri Hai**\n\n"
+            "1. @ts1514 channel join karo\n"
+            "2. Wapas aake 'Check Join' dabao",
+            parse_mode='Markdown',
+            reply_markup=markup)
 
 @bot.callback_query_handler(func=lambda call: call.data == "check_join")
 def check_callback(call):
     if check_join(call.from_user.id):
-        bot.answer_callback_query(call.id, "✅ Successfully Joined!")
+        bot.answer_callback_query(call.id, "✅ Join Confirmed! Registration shuru...")
         ask_name(call.message.chat.id, call.from_user.id)
     else:
-        bot.answer_callback_query(call.id, "❌ Abhi bhi join nahi dikha raha.\nChannel join karke 5-10 sec wait karo aur phir try karo.", show_alert=True)
+        bot.answer_callback_query(call.id, "❌ Abhi bhi join nahi dikha raha.\nChannel join karke 10 seconds wait karo aur phir try karo.", show_alert=True)
 
 def ask_name(chat_id, user_id):
     users[user_id] = {'step': 'name'}
-    bot.send_message(chat_id, "📝 Apna Full Name bhejo:")
+    bot.send_message(chat_id, "📝 Apna **Full Name** bhejo:")
 
-# Baaki code (collect_info, confirmation etc.) same rakh sakte ho
-
+# Rest of the code (data collection + confirmation)
 @bot.message_handler(func=lambda m: True)
 def collect_info(m):
     uid = m.from_user.id
@@ -66,17 +64,17 @@ def collect_info(m):
     if step == 'name':
         data['name'] = m.text
         data['step'] = 'gmail'
-        bot.send_message(m.chat.id, "📧 Ab Gmail bhejo:")
+        bot.send_message(m.chat.id, "📧 Ab **Gmail** bhejo:")
 
     elif step == 'gmail':
         data['gmail'] = m.text
         data['step'] = 'uid'
-        bot.send_message(m.chat.id, "🆔 Ab UID bhejo:")
+        bot.send_message(m.chat.id, "🆔 Ab **UID** bhejo:")
 
     elif step == 'uid':
         data['uid'] = m.text
         data['step'] = 'gameid'
-        bot.send_message(m.chat.id, "🎮 Ab Game ID bhejo:")
+        bot.send_message(m.chat.id, "🎮 Ab **Game ID** bhejo:")
 
     elif step == 'gameid':
         data['gameid'] = m.text
@@ -84,7 +82,7 @@ def collect_info(m):
 
 def show_confirmation(chat_id, uid):
     data = users[uid]
-    text = f"""📋 **Confirm your details:**
+    text = f"""**Confirm karo:**
 
 Name: {data['name']}
 Gmail: {data['gmail']}
@@ -104,13 +102,13 @@ def handle_confirm(call):
     uid = int(uid)
     if action == "yes" and uid in users:
         data = users[uid]
-        username = call.from_user.username or "No"
-        summary = f"New Entry!\nName: {data['name']}\nGmail: {data['gmail']}\nUID: {data['uid']}\nGameID: {data['gameid']}\nUser: @{username} ({uid})"
+        username = call.from_user.username or "No Username"
+        summary = f"""New Participant!\n\nName: {data['name']}\nGmail: {data['gmail']}\nUID: {data['uid']}\nGame ID: {data['gameid']}\nUsername: @{username}\nID: {uid}"""
         bot.send_message(OWNER_ID, summary)
-        bot.send_message(call.message.chat.id, "🎉 Registration ho gaya!")
+        bot.send_message(call.message.chat.id, "🎉 Registration Successful!")
         del users[uid]
     else:
-        bot.send_message(call.message.chat.id, "Cancelled. /start se dubara try karo.")
+        bot.send_message(call.message.chat.id, "Cancelled. /start se dubara shuru karo.")
         users.pop(uid, None)
 
 bot.infinity_polling()
